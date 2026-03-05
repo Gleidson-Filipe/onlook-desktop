@@ -23,23 +23,30 @@ export class TextEditingManager {
             MainChannels.IS_CHILD_TEXT_EDITABLE,
             { oid: el.oid },
         );
-        if (isEditable !== true) {
+        // false = AST confirms not editable (has child components etc.)
+        if (isEditable === false) {
             toast({
-                title:
-                    isEditable === null
-                        ? "Can't determine if text is editable"
-                        : "Can't edit text because it's not plain text. Edit in code or use AI.",
+                title: "Can't edit text because it's not plain text. Edit in code or use AI.",
                 variant: 'destructive',
             });
             return;
         }
+        // null = couldn't read AST (stale mapping, external edit, etc.) — try DOM anyway.
+        // startEditingText validates the DOM structure and returns null if it can't proceed.
 
         const res: { originalContent: string } | null = await webview.executeJavaScript(
             `window.api?.startEditingText('${el.domId}')`,
         );
 
         if (!res) {
-            console.error('Failed to start editing text, no result returned');
+            if (isEditable === null) {
+                toast({
+                    title: "Can't determine if text is editable",
+                    variant: 'destructive',
+                });
+            } else {
+                console.error('Failed to start editing text, no result returned');
+            }
             return;
         }
         const { originalContent } = res;
@@ -98,10 +105,12 @@ export class TextEditingManager {
             );
         if (!res) {
             console.error('Failed to stop editing text. No result returned');
-            return;
+        } else {
+            const { newContent, domEl } = res;
+            if (newContent !== (this.originalContent ?? '')) {
+                this.handleEditedText(domEl, newContent, webview);
+            }
         }
-        const { newContent, domEl } = res;
-        this.handleEditedText(domEl, newContent, webview);
         this.clean();
     }
 

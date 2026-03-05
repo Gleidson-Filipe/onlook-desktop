@@ -9,7 +9,15 @@ export const getDomElementByDomId = (domId: string, style: boolean): DomElement 
 };
 
 export const getElementAtLoc = (x: number, y: number, getStyle: boolean): DomElement => {
-    const el = getDeepElement(x, y) || document.body;
+    let el = getDeepElement(x, y) || document.body;
+    // If the element has no data-oid (e.g. dynamically created by GSAP/animations),
+    // walk up the DOM tree to find the nearest ancestor that carries one.
+    if (!el.getAttribute(EditorAttributes.DATA_ONLOOK_ID)) {
+        const ancestor = el.closest(`[${EditorAttributes.DATA_ONLOOK_ID}]`);
+        if (ancestor) {
+            el = ancestor;
+        }
+    }
     return getDomElement(el as HTMLElement, getStyle);
 };
 

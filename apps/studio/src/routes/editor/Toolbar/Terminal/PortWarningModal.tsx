@@ -31,6 +31,11 @@ const PortWarningModal = observer(
             editorEngine.isSettingsOpen = true;
         };
 
+        const handleConnectExternal = async () => {
+            onOpenChange(false);
+            await projectsManager.runner?.startWithoutTerminal();
+        };
+
         const getMessage = () =>
             showStillTaken
                 ? `Port ${portManager.currentPort} is still occupied. Check your other IDE.`
@@ -118,8 +123,9 @@ const PortWarningModal = observer(
                             </div>
                             <p className="text-regular text-foreground/80">
                                 Another process is running on{' '}
-                                <strong>localhost:{portManager.currentPort}</strong>. You may need
-                                to stop that process or run your application on a different port.
+                                <strong>localhost:{portManager.currentPort}</strong>. If it is your
+                                dev server, click <strong>Connect to it</strong> to use it directly.
+                                Otherwise, stop that process or change the port.
                             </p>
                         </div>
                     </div>
@@ -132,7 +138,10 @@ const PortWarningModal = observer(
                             Update port
                         </Button>
                         <Button variant="outline" onClick={() => onOpenChange(false)}>
-                            I understand
+                            Dismiss
+                        </Button>
+                        <Button variant="default" onClick={handleConnectExternal}>
+                            Connect to it
                         </Button>
                     </DialogFooter>
                 </DialogContent>

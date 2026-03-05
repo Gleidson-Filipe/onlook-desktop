@@ -111,6 +111,7 @@ export enum MainChannels {
 
     // Run
     RUN_START = 'run-start',
+    RUN_START_NO_SERVER = 'run-start-no-server',
     RUN_STOP = 'run-stop',
     RUN_RESTART = 'run-restart',
     GET_TEMPLATE_NODE = 'get-template-node',

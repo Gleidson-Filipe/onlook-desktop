@@ -5,7 +5,9 @@ import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
 import { Input } from '@onlook/ui/input';
 import { Separator } from '@onlook/ui/separator';
+import { getValidUrl } from '@onlook/utility';
 import { observer } from 'mobx-react-lite';
+import { useState } from 'react';
 import { ReinstallButton } from './ReinstallButon';
 
 const ProjectTab = observer(() => {
@@ -17,7 +19,7 @@ const ProjectTab = observer(() => {
     const buildCommand = project?.commands?.build || DefaultSettings.COMMANDS.build;
     const folderPath = project?.folderPath || '';
     const name = project?.name || '';
-    const url = project?.url || '';
+    const [urlInput, setUrlInput] = useState(project?.url || '');
 
     const handleUpdatePath = async () => {
         const path = (await invokeMainChannel(MainChannels.PICK_COMPONENTS_DIRECTORY)) as
@@ -34,16 +36,22 @@ const ProjectTab = observer(() => {
         });
     };
 
-    const handleUpdateUrl = (url: string) => {
-        projectsManager.updatePartialProject({
-            url,
-        });
+    const commitUrl = () => {
+        const validUrl = getValidUrl(urlInput);
+        setUrlInput(validUrl);
+        projectsManager.updatePartialProject({ url: validUrl });
         projectsManager.editorEngine?.canvas.saveFrames(
             projectsManager.editorEngine?.canvas.frames.map((frame) => ({
                 ...frame,
-                url,
+                url: validUrl,
             })),
         );
+    };
+
+    const handleUrlKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+            e.currentTarget.blur();
+        }
     };
 
     return (
@@ -68,8 +76,11 @@ const ProjectTab = observer(() => {
                         <p className=" text-muted-foreground">URL</p>
                         <Input
                             id="url"
-                            value={url}
-                            onChange={(e) => handleUpdateUrl(e.target.value)}
+                            value={urlInput}
+                            onChange={(e) => setUrlInput(e.target.value)}
+                            onBlur={commitUrl}
+                            onKeyDown={handleUrlKeyDown}
+                            placeholder="http://localhost:5174"
                             className="w-2/3"
                         />
                     </div>

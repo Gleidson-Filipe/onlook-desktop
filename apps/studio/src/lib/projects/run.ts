@@ -133,6 +133,15 @@ export class RunManager {
         };
     }
 
+    async startWithoutTerminal() {
+        this.state = RunState.SETTING_UP;
+        this.startLoadingTimer();
+        return await invokeMainChannel(MainChannels.RUN_START_NO_SERVER, {
+            id: this.project.id,
+            folderPath: this.project.folderPath,
+        });
+    }
+
     async stop() {
         return await invokeMainChannel(MainChannels.RUN_STOP, {
             id: this.project.id,

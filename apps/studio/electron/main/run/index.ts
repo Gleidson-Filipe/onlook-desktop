@@ -71,6 +71,31 @@ class RunManager {
         }
     }
 
+    async startWithoutTerminal(id: string, folderPath: string): Promise<boolean> {
+        try {
+            if (this.state === RunState.RUNNING) {
+                this.setState(RunState.ERROR, 'Failed to run. Already running.');
+                return false;
+            }
+
+            this.setState(RunState.SETTING_UP, 'Setting up...');
+            this.mapping.clear();
+            await this.addIdsToDirectoryAndCreateMapping(folderPath);
+            await this.listen(folderPath);
+
+            this.setState(RunState.RUNNING, 'Connected to external server.');
+            this.runningDirs.add(folderPath);
+
+            sendAnalytics('run started (external server)', { folderPath });
+            return true;
+        } catch (error) {
+            const errorMessage = `Failed to setup: ${error}`;
+            console.error(errorMessage);
+            this.setState(RunState.ERROR, errorMessage);
+            return false;
+        }
+    }
+
     async stop(id: string, folderPath: string): Promise<boolean> {
         try {
             this.setState(RunState.STOPPING, 'Stopping terminal...');

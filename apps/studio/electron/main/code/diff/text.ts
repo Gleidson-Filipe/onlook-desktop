@@ -4,9 +4,21 @@ import runManager from '../../run';
 import { parseJsxCodeBlock } from '../helpers';
 
 export function updateNodeTextContent(node: t.JSXElement, textContent: string): void {
-    const textNode = node.children.find((child) => t.isJSXText(child)) as t.JSXText | undefined;
-    if (textNode) {
-        textNode.value = textContent;
+    // JSX text nodes cannot contain raw `<`, `>`, `{`, or `}` characters – the
+    // Babel printer would interpret them as JSX syntax and corrupt the file.
+    // Wrap unsafe content in a string-literal expression container: {"text < here"}.
+    const hasUnsafeChars = /[<>{}&]/.test(textContent);
+
+    // Remove ALL existing text content nodes before inserting the replacement.
+    // Only removing the first one left stale nodes behind, causing duplication.
+    node.children = node.children.filter(
+        (child) =>
+            !t.isJSXText(child) &&
+            !(t.isJSXExpressionContainer(child) && t.isStringLiteral(child.expression)),
+    );
+
+    if (hasUnsafeChars) {
+        node.children.unshift(t.jsxExpressionContainer(t.stringLiteral(textContent)));
     } else {
         node.children.unshift(t.jsxText(textContent));
     }
@@ -44,6 +56,11 @@ export async function isChildTextEditable(oid: string): Promise<boolean | null> 
         return true;
     }
 
-    // Check if ALL children are JSX text nodes
-    return children.every((child) => t.isJSXText(child));
+    // Check if ALL children are plain JSX text nodes OR expression containers that
+    // wrap a string literal (produced by updateNodeTextContent for unsafe chars).
+    return children.every(
+        (child) =>
+            t.isJSXText(child) ||
+            (t.isJSXExpressionContainer(child) && t.isStringLiteral(child.expression)),
+    );
 }

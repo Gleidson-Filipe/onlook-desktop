@@ -31,10 +31,12 @@ export function startEditingText(domId: string): {
         targetEl = el as HTMLElement;
     } else if (childNodes.length === 1 && el.childNodes[0].nodeType === Node.TEXT_NODE) {
         targetEl = el as HTMLElement;
-    }
-    if (!targetEl) {
-        console.warn('Start editing text failed. No target element found for selector:', domId);
-        return null;
+    } else {
+        // Element has complex children (e.g. GSAP SplitText spans).
+        // Collapse them to plain text so we can edit as a single node.
+        const collapsed = el.textContent || '';
+        el.textContent = collapsed;
+        targetEl = el as HTMLElement;
     }
     const originalContent = el.textContent || '';
     prepareElementForEditing(targetEl);
@@ -65,12 +67,17 @@ export function stopEditingText(domId: string): { newContent: string; domEl: Dom
 }
 
 function prepareElementForEditing(el: HTMLElement) {
+    // Setting DATA_ONLOOK_EDITING_TEXT triggers the CSS rule injected by cssManager:
+    //   [data-onlook-editing-text="true"] { opacity: 0 }
+    // This hides the original element so the ProseMirror overlay is the only visible text.
+    // We never touch el.style.color so style-panel color changes are never affected.
     el.setAttribute(EditorAttributes.DATA_ONLOOK_EDITING_TEXT, 'true');
 }
 
 function cleanUpElementAfterEditing(el: HTMLElement) {
     restoreElementStyle(el);
     removeEditingAttributes(el);
+    // Removing DATA_ONLOOK_EDITING_TEXT automatically lifts the opacity:0 CSS rule.
 }
 
 function removeEditingAttributes(el: HTMLElement) {

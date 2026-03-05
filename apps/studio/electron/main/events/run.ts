@@ -16,6 +16,11 @@ export async function listenForRunMessages() {
         return run.start(id, folderPath, command);
     });
 
+    ipcMain.handle(MainChannels.RUN_START_NO_SERVER, (e: Electron.IpcMainInvokeEvent, args) => {
+        const { id, folderPath } = args as { id: string; folderPath: string };
+        return run.startWithoutTerminal(id, folderPath);
+    });
+
     ipcMain.handle(MainChannels.RUN_STOP, (e: Electron.IpcMainInvokeEvent, args) => {
         const { id, folderPath } = args as { id: string; folderPath: string };
         return run.stop(id, folderPath);
